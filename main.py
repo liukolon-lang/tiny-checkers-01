@@ -18,8 +18,8 @@ for p in (-2,-1,0,1,2):
  for i in range(32):
   if p==0:t.append(0)
   elif abs(p)==2:t.append((315 if 9<=i<=22 else 300)*(1 if p>0 else -1))
-  elif p==1:t.append(100+SQ[i]+(i//4)*3)
-  else:t.append(-100-SQ[31-i]-(7-i//4)*3)
+  elif p==1:t.append(100+SQ[i]+(i//4)*3+(6 if i<4 else 0))
+  else:t.append(-100-SQ[31-i]-(7-i//4)*3-(6 if i>=28 else 0))
  EV.append(t)
 def dfs(b,pos,pc,s,path,mids,out):
  for mid,l,dr in JP[pos]:
@@ -55,15 +55,17 @@ def ev(b,s):
  for i,p in enumerate(b):
   if p:t+=EV[p+2][i]
  return t*s
-N=[0];BUD=[24000]
+N=[0];BUD=[25000]
 class TO(Exception):pass
-TT={}
+TT={};KL={}
+def cs(b,mv):return sum(abs(b[x])*3+1 for x in mv[1])
 def qs(b,s,a,be):
  ms=gen(b,s)
  if not ms:return -99999+s
  if not ms[0][1]:return ev(b,s)
  N[0]+=1
  if N[0]>BUD[0]:raise TO
+ ms.sort(key=lambda mv:-cs(b,mv))
  best=-10**9
  for mv in ms:
   st=do(b,mv)
@@ -80,28 +82,34 @@ def ab(b,s,d,a,be,ply):
  N[0]+=1
  if N[0]>BUD[0]:raise TO
  k=(bytes((x+2 for x in b)),s)
- h=TT.get(k)
+ h=TT.get(k);tm=h[3] if h and len(h)>3 else None
  if h and h[0]>=d:
   if h[2]==0:return h[1]
   if h[2]==1:a=max(a,h[1])
   else:be=min(be,h[1])
   if a>=be:return h[1]
- ms.sort(key=lambda mv:-len(mv[1]))
- best=-10**9;fl=2
+ kl=KL.get(ply,())
+ ms.sort(key=lambda mv:(tuple(mv[0])==tm,tuple(mv[0]) in kl,cs(b,mv)),reverse=True)
+ best=-10**9;fl=2;bm=None
  for mv in ms:
   st=do(b,mv)
   try:v=-ab(b,-s,d-1,-be,-a,ply+1)
   finally:un(b,mv,st)
-  if v>best:best=v
+  if v>best:best=v;bm=mv
   if v>a:a=v;fl=0 if v<be else fl
-  if a>=be:fl=1;break
- TT[k]=(d,best,fl)
+  if a>=be:
+   fl=1
+   if not mv[1]:
+    l=KL.setdefault(ply,[]);tp=tuple(mv[0])
+    if tp not in l:l.append(tp);del l[:-2]
+   break
+ TT[k]=(d,best,fl,tuple(bm[0]) if bm else tm)
  return best
 def choose(b,s):
  ms=gen(b,s)
  if len(ms)==1:return ms[0]
- N[0]=0;TT.clear();bm=ms[0]
- ms.sort(key=lambda mv:-len(mv[1]))
+ N[0]=0;TT.clear();KL.clear();bm=ms[0]
+ ms.sort(key=lambda mv:-cs(b,mv))
  for d in range(1,22):
   try:
    a=-10**9;cur=bm
